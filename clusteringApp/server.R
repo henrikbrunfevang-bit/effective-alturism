@@ -1,4 +1,9 @@
 library(shiny)
+library(dplyr)
+library(maps)
+library(mapproj)
+
+cluster_map <- read.csv("../cluster_for_map.csv")
 
 function(input, output, session) {
   
@@ -56,5 +61,9 @@ function(input, output, session) {
   
   output$varianceCoverage <- renderText({
     paste("Percentage of variance captured with PCs: ", cumsum(pca()$sdev^2 / sum(pca()$sdev^2))[2])
+  })
+  
+  output$clusterWorldMap <- renderPlot({
+    map("world", regions = data$Country.Territory, fill = TRUE, col = clusters()$cluster)
   })
 }

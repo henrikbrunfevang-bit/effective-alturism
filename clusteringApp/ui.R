@@ -60,8 +60,8 @@ fluidPage(
     # Main panel for displaying outputs ----
     mainPanel(
       textOutput("varianceCoverage"),
-      plotOutput("clusterPlot")
-      
+      plotOutput("clusterPlot"),
+      plotOutput("clusterWorldMap")
     )
   )
 )
