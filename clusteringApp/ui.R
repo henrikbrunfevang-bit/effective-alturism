@@ -16,8 +16,7 @@ fluidPage(
         "clusteringDiseases",
         "Select diseases for clustering",
         choices = c(
-          "Malaria" = "Malaria",
-          "Meningitis" = "Meningitis"
+          colnames(data[, 4:10])
           )
       ),
       numericInput("numberOfClusters", "Number of clusters", value=3, min=1, max=9)
