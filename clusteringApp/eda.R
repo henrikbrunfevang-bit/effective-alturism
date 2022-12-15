@@ -26,3 +26,5 @@ head(pca_data)
 
 head(merge(data2[, c(1:3)], pca_data, by="row.names"))
 colnames(data[, 4:34])
+
+
