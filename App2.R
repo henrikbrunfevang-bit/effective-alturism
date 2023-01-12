@@ -6,39 +6,6 @@ require(reshape2)
 dataFile1 <- read.csv("cause_of_deaths.csv")
 colnames(dataFile1)
 
-allDiseases <- c(
-  "Meningitis",
-  "Alzheimer's Disease and Other Dementias",
-  "Parkinson's Disease",
-  "Nutritional Deficiencies",
-  "Malaria",
-  "Drowning",
-  "Interpersonal Violence",
-  "Maternal Disorders",
-  "HIV/AIDS",
-  "Drug Use Disorders",
-  "Tuberculosis",
-  "Cardiovascular Diseases",
-  "Lower Respiratory Infections",
-  "Neonatal Disorders",
-  "Alcohol Use Disorders",
-  "Self-harm",
-  "Exposure to Forces of Nature",
-  "Diarrheal Diseases",
-  "Environmental Heat and Cold Exposure",
-  "Neoplasms",
-  "Conflict and Terrorism",
-  "Diabetes Mellitus",
-  "Chronic Kidney Disease",
-  "Poisonings",
-  "Protein-Energy Malnutrition",
-  "Road Injuries",
-  "Chronic Respiratory Diseases",
-  "Cirrhosis and Other Chronic Liver Diseases",
-  "Digestive Diseases",
-  "Fire, Heat, and Hot Substances",
-  "Acute Hepatitis")
-
 allCountries <- c(
   "Afghanistan",
   "Albania",
@@ -243,7 +210,41 @@ allCountries <- c(
   "Vietnam",
   "Yemen",
   "Zambia",
-  "Zimbabwe")
+  "Zimbabwe"
+)
+
+allDiseases <- c(
+  "Meningitis",
+  "Alzheimer's Disease and Other Dementias",
+  "Parkinson's Disease",
+  "Nutritional Deficiencies",
+  "Malaria",
+  "Drowning",
+  "Interpersonal Violence",
+  "Maternal Disorders",
+  "HIV/AIDS",
+  "Drug Use Disorders",
+  "Tuberculosis",
+  "Cardiovascular Diseases",
+  "Lower Respiratory Infections",
+  "Neonatal Disorders",
+  "Alcohol Use Disorders",
+  "Self-harm",
+  "Exposure to Forces of Nature",
+  "Diarrheal Diseases",
+  "Environmental Heat and Cold Exposure",
+  "Neoplasms",
+  "Conflict and Terrorism",
+  "Diabetes Mellitus",
+  "Chronic Kidney Disease",
+  "Poisonings",
+  "Protein-Energy Malnutrition",
+  "Road Injuries",
+  "Chronic Respiratory Diseases",
+  "Cirrhosis and Other Chronic Liver Diseases",
+  "Digestive Diseases",
+  "Fire, Heat, and Hot Substances",
+  "Acute Hepatitis")
 
 ui <-fluidPage(
   titlePanel("Plot diseases by country"),
@@ -255,95 +256,107 @@ ui <-fluidPage(
                   min=1990, 
                   max=2019,
                   step=1,
+                  sep="",
                   value = c(1990, 2019)),
-      selectInput("disease", 
-                  h3("Select disease:"), 
-                  choices=allDiseases
+      selectInput("country", 
+                  h3("Select country:"), 
+                  choices=allCountries
                   ),
-      h3("Choose countries:"),
-      checkboxInput("checkbox", "Sum of countries", value=FALSE),
-      actionLink("selectAll", "Select/Deselect all countries", value=FALSE),
-      checkboxGroupInput("country", 
+      h3("Choose diseases:"),
+      checkboxInput("checkbox", "Sum of diseases", value=FALSE),
+      actionLink("selectAll", "Select/Deselect all diseases", value=FALSE),
+      checkboxGroupInput("disease", 
                          "",
-                         choices = allCountries)
+                         choiceValues = c(colnames(dataFile1[,4:34])),
+                         choiceNames = allDiseases
+                         )
       
-    ),
-    mainPanel(textOutput("textOut"),
-              plotOutput("diagram")
-    )
+      ),
+    mainPanel(plotOutput("diagram")
+              )
     
   )
+  
 )
 
 server <- function(input, output, session){
   
+  data_filtered <- reactive({
+    dataFile2 <- dataFile1[dataFile1$Year >= input$slider[1],]
+    dataFile2 <- dataFile2[dataFile2$Year <= input$slider[2],]
+    dataFile2 <- dataFile2[dataFile2$Country.Territory == input$country,]
+    dataFile2 <- dataFile2[,input$disease]
+  })
+  
+  years <- reactive({
+    years <- input$slider[1]:input$slider[2]
+  })
+  
   observe({
     if(input$selectAll==0)return(NULL)
     else if(input$selectAll%%2==0){
-      updateCheckboxGroupInput(session, 
-                               "country", 
-                               "", 
-                               choices = allCountries)
+      updateCheckboxGroupInput(session, "disease", "", 
+                               choiceValues = c(colnames(dataFile1[,4:34])), 
+                               choiceNames = allDiseases)
     } else{
       updateCheckboxGroupInput(session, 
-                               "country", 
-                               "", 
-                               choices = allCountries, 
-                               selected=allCountries)
+                          "disease", 
+                          "", 
+                          choiceValues = c(colnames(dataFile1[,4:34])),
+                          choiceNames = allDiseases, 
+                          selected=c(colnames(dataFile1[,4:34])))
     }
   })
   
-  output$textOut <- renderText({
-    #dataFile2 <- dataFile1[dataFile1$Year >= input$slider[1],]
-    #dataFile2 <- dataFile2[dataFile2$Year <= input$slider[2],]
-    #dataFile2 <- dataFile2[dataFile2$Country.Territory == input$country,]
-    #years <- input$slider[1]:input$slider[2]
-    #dataFile2 <- dataFile2[,input$disease]
-    dataFile2 <- dataFile1[dataFile1$Country.Territory %in% input$country,]
-    dataFile2 <- dataFile2[dataFile2$Year >= input$slider[1],]
-    dataFile2 <- dataFile2[dataFile2$Year <= input$slider[2],]
-    dataFile2 <- dataFile2[,input$disease]
-    #colSums(dataFile2)
-    #group_by(dataFile2,dataFile1$Year)
-
-    paste(dataFile2)
+  plot_height <- reactive({
+    if (input$checkbox) {
+      400
+    } else {
+      400 + floor(length(input$disease) / 3) * 30
+    }
   })
   
-  output$diagram <- renderPlot({
-    dataFile2 <- dataFile1[dataFile1$Country.Territory %in% input$country,]
-    dataFile2 <- dataFile2[dataFile2$Year >= input$slider[1],]
-    dataFile2 <- dataFile2[dataFile2$Year <= input$slider[2],]
-    dataFile2 <- dataFile2[,input$disease]
-    
-    years <- input$slider[1]:input$slider[2]
-    
-
-    
-    if(input$checkbox){
-      #gruppere paa years, og saa summe sammen hvert aar
-      #group_by(dataFile2)
-      #dataFile2 <- merge_v(dataFile2, dataFile$Year)
-      df <- data.frame(time=years, colSums())
-      ggplot(df, aes(years, y=colSums())) + geom_line()
-      df <- data.frame(time=years, colSums(dataFile2[input$country,]))
-      ggplot(df, aes(years, y=rowSums(dataFile2[,input$disease]))) + geom_line()
-    }
-    else{
-      df <- data.frame(time=years, dataFile2[])
-      df <- melt(df, id.vars = 'time', variable.name = 'series')
-      diff <- input$slider[2] - input$slider[1]
-      i <- 1
-      df2 <- data.frame()
-      while(i <= length(df)){
-        list <- i:i+diff
-        df2 <- cbind(df2, )
+  observe({output$diagram <- renderPlot({
+    if(length(input$disease)>0){
+      dataFile2 <- data_filtered()
+      years <- years()
+      
+      if(input$checkbox){
+        df <- data.frame(time=years, rowSums(dataFile2[,input$disease]))
+        ggplot(df, aes(x=years, y=rowSums(dataFile2[,input$disease]))) + 
+          geom_line() + 
+          geom_point() + 
+          theme(legend.position="bottom") + 
+          labs(x="Years", y="Number of deaths") + 
+          ggtitle(input$country)
+      } else{
+        if(length(input$disease)==1){
+          df <- data.frame(years, dataFile2)
+          df <- melt(df, id.vars = 'years', variable.name = 'series')
+          ggplot(df, aes(x=years, y=value)) + 
+            geom_line(aes(colour = series)) + 
+            geom_point(aes(colour = series)) + 
+            theme(legend.position="bottom", legend.margin=margin(t = 0, unit='cm')) + 
+            labs(x="Years", y="Number of deaths", colour="Diseases") + 
+            ggtitle(input$country) +
+            scale_color_manual(values=c("black"), 
+                               labels=c(input$disease))
+        } else{
+          df <- data.frame(years, dataFile2)
+          df <- melt(df, id.vars = 'years', variable.name = 'series')
+          ggplot(df, aes(x=years, y=value)) + 
+            geom_line(aes(colour = series)) + 
+            geom_point(aes(colour = series)) + 
+            theme(legend.position="bottom", legend.margin=margin(t = 0, unit='cm')) + 
+            labs(x="Years", y="Number of deaths", colour="Diseases") + 
+            guides(colour=guide_legend(ncol=3)) +
+            ggtitle(input$country)
+        }
+        
       }
-      ggplot(df, aes(time, value)) + geom_line(aes(colour = series))
     }
     
-  })
-  
-
+  }, height=plot_height())})
 }
 
 shinyApp(ui = ui, server = server)
