@@ -6,6 +6,41 @@ require(reshape2)
 dataFile1 <- read.csv("cause_of_deaths.csv")
 colnames(dataFile1)
 
+valueCountries <- unique(c(rownames(dataFile1$Country.Territory)))
+
+allDiseases <- c(
+  "Meningitis",
+  "Alzheimer's Disease and Other Dementias",
+  "Parkinson's Disease",
+  "Nutritional Deficiencies",
+  "Malaria",
+  "Drowning",
+  "Interpersonal Violence",
+  "Maternal Disorders",
+  "HIV/AIDS",
+  "Drug Use Disorders",
+  "Tuberculosis",
+  "Cardiovascular Diseases",
+  "Lower Respiratory Infections",
+  "Neonatal Disorders",
+  "Alcohol Use Disorders",
+  "Self-harm",
+  "Exposure to Forces of Nature",
+  "Diarrheal Diseases",
+  "Environmental Heat and Cold Exposure",
+  "Neoplasms",
+  "Conflict and Terrorism",
+  "Diabetes Mellitus",
+  "Chronic Kidney Disease",
+  "Poisonings",
+  "Protein-Energy Malnutrition",
+  "Road Injuries",
+  "Chronic Respiratory Diseases",
+  "Cirrhosis and Other Chronic Liver Diseases",
+  "Digestive Diseases",
+  "Fire, Heat, and Hot Substances",
+  "Acute Hepatitis")
+
 allCountries <- c(
   "Afghanistan",
   "Albania",
@@ -210,41 +245,7 @@ allCountries <- c(
   "Vietnam",
   "Yemen",
   "Zambia",
-  "Zimbabwe"
-)
-
-allDiseases <- c(
-  "Meningitis",
-  "Alzheimer's Disease and Other Dementias",
-  "Parkinson's Disease",
-  "Nutritional Deficiencies",
-  "Malaria",
-  "Drowning",
-  "Interpersonal Violence",
-  "Maternal Disorders",
-  "HIV/AIDS",
-  "Drug Use Disorders",
-  "Tuberculosis",
-  "Cardiovascular Diseases",
-  "Lower Respiratory Infections",
-  "Neonatal Disorders",
-  "Alcohol Use Disorders",
-  "Self-harm",
-  "Exposure to Forces of Nature",
-  "Diarrheal Diseases",
-  "Environmental Heat and Cold Exposure",
-  "Neoplasms",
-  "Conflict and Terrorism",
-  "Diabetes Mellitus",
-  "Chronic Kidney Disease",
-  "Poisonings",
-  "Protein-Energy Malnutrition",
-  "Road Injuries",
-  "Chronic Respiratory Diseases",
-  "Cirrhosis and Other Chronic Liver Diseases",
-  "Digestive Diseases",
-  "Fire, Heat, and Hot Substances",
-  "Acute Hepatitis")
+  "Zimbabwe")
 
 ui <-fluidPage(
   titlePanel("Plot diseases by country"),
@@ -258,105 +259,78 @@ ui <-fluidPage(
                   step=1,
                   sep="",
                   value = c(1990, 2019)),
-      selectInput("country", 
-                  h3("Select country:"), 
-                  choices=allCountries
+      selectInput("disease", 
+                  h3("Select disease:"),
+                  choices = c(colnames(dataFile1[,4:34]))
                   ),
-      h3("Choose diseases:"),
-      checkboxInput("checkbox", "Sum of diseases", value=FALSE),
-      actionLink("selectAll", "Select/Deselect all diseases", value=FALSE),
-      checkboxGroupInput("disease", 
+      h3("Choose countries:"),
+      checkboxInput("aggregate_countries", "Sum of countries", value=FALSE),
+      actionLink("selectAll", "Select/Deselect all countries", value=FALSE),
+      checkboxGroupInput("country", 
                          "",
-                         choiceValues = c(colnames(dataFile1[,4:34])),
-                         choiceNames = allDiseases
-                         )
+                         choices = allCountries)
       
-      ),
-    mainPanel(plotOutput("diagram")
-              )
+    ),
+    mainPanel(
+                  plotOutput("diagram")
+    )
     
   )
-  
 )
 
 server <- function(input, output, session){
   
   data_filtered <- reactive({
-    dataFile2 <- dataFile1[dataFile1$Year >= input$slider[1],]
-    dataFile2 <- dataFile2[dataFile2$Year <= input$slider[2],]
-    dataFile2 <- dataFile2[dataFile2$Country.Territory == input$country,]
-    dataFile2 <- dataFile2[,input$disease]
+    dataFile1[dataFile1$Country.Territory %in% input$country & dataFile1$Year >= input$slider[1]
+              & dataFile1$Year <= input$slider[2],c(input$disease, "Country.Territory", "Year")]
   })
   
-  years <- reactive({
-    years <- input$slider[1]:input$slider[2]
+  plot_height <- reactive({
+    if (input$aggregate_countries) {
+      400
+    } else {
+      400 + floor(length(input$country) / 5) * 30
+    }
   })
   
   observe({
     if(input$selectAll==0)return(NULL)
     else if(input$selectAll%%2==0){
-      updateCheckboxGroupInput(session, "disease", "", 
-                               choiceValues = c(colnames(dataFile1[,4:34])), 
-                               choiceNames = allDiseases)
+      updateCheckboxGroupInput(session, 
+                               "country", 
+                               "", 
+                               choices = allCountries)
     } else{
       updateCheckboxGroupInput(session, 
-                          "disease", 
-                          "", 
-                          choiceValues = c(colnames(dataFile1[,4:34])),
-                          choiceNames = allDiseases, 
-                          selected=c(colnames(dataFile1[,4:34])))
-    }
-  })
-  
-  plot_height <- reactive({
-    if (input$checkbox) {
-      400
-    } else {
-      400 + floor(length(input$disease) / 3) * 30
+                               "country", 
+                               "", 
+                               choices = allCountries, 
+                               selected=allCountries)
     }
   })
   
   observe({output$diagram <- renderPlot({
-    if(length(input$disease)>0){
-      dataFile2 <- data_filtered()
-      years <- years()
-      
-      if(input$checkbox){
-        df <- data.frame(time=years, rowSums(dataFile2[,input$disease]))
-        ggplot(df, aes(x=years, y=rowSums(dataFile2[,input$disease]))) + 
-          geom_line() + 
-          geom_point() + 
-          theme(legend.position="bottom") + 
-          labs(x="Years", y="Number of deaths") + 
-          ggtitle(input$country)
-      } else{
-        if(length(input$disease)==1){
-          df <- data.frame(years, dataFile2)
-          df <- melt(df, id.vars = 'years', variable.name = 'series')
-          ggplot(df, aes(x=years, y=value)) + 
-            geom_line(aes(colour = series)) + 
-            geom_point(aes(colour = series)) + 
-            theme(legend.position="bottom", legend.margin=margin(t = 0, unit='cm')) + 
-            labs(x="Years", y="Number of deaths", colour="Diseases") + 
-            ggtitle(input$country) +
-            scale_color_manual(values=c("black"), 
-                               labels=c(input$disease))
-        } else{
-          df <- data.frame(years, dataFile2)
-          df <- melt(df, id.vars = 'years', variable.name = 'series')
-          ggplot(df, aes(x=years, y=value)) + 
-            geom_line(aes(colour = series)) + 
-            geom_point(aes(colour = series)) + 
-            theme(legend.position="bottom", legend.margin=margin(t = 0, unit='cm')) + 
-            labs(x="Years", y="Number of deaths", colour="Diseases") + 
-            guides(colour=guide_legend(ncol=3)) +
-            ggtitle(input$country)
-        }
-        
-      }
-    }
+    data <- data_filtered()
+    colnames(data) <- c("Number_of_deaths", "Country", "Year")
     
-  }, height=plot_height())})
+    if (input$aggregate_countries) {
+      data <- aggregate(data$Number, by=list(Year=data$Year), FUN=sum)
+      colnames(data) <- c("Year", "Number_of_deaths")
+      ggplot(data=data,
+             mapping = aes(x=Year, y=Number_of_deaths)) +
+        geom_line() +
+        geom_point() +
+        theme(legend.position="bottom") +
+        labs(x="Years", y="Number of deaths")
+    } else {
+      ggplot(data=data,
+             mapping = aes(x=Year, y=Number_of_deaths, group=Country)) +
+        geom_line(aes(colour = Country)) +
+        geom_point(aes(colour = Country)) +
+        theme(legend.position="bottom") +
+        labs(x="Years", y="Number of deaths")
+    }
+  }, height = plot_height())})
 }
 
 shinyApp(ui = ui, server = server)
