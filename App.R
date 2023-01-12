@@ -263,7 +263,7 @@ ui <-fluidPage(
                   choices=allCountries
                   ),
       h3("Choose diseases:"),
-      checkboxInput("checkbox", "Sum of diseases", value=FALSE),
+      checkboxInput("aggregate_diseases", "Sum of diseases", value=FALSE),
       actionLink("selectAll", "Select/Deselect all diseases", value=FALSE),
       checkboxGroupInput("disease", 
                          "",
@@ -309,7 +309,7 @@ server <- function(input, output, session){
   })
   
   plot_height <- reactive({
-    if (input$checkbox) {
+    if (input$aggregate_diseases) {
       400
     } else {
       400 + floor(length(input$disease) / 3) * 30
@@ -321,7 +321,7 @@ server <- function(input, output, session){
       dataFile2 <- data_filtered()
       years <- years()
       
-      if(input$checkbox){
+      if(input$aggregate_diseases){
         df <- data.frame(time=years, rowSums(dataFile2[,input$disease]))
         ggplot(df, aes(x=years, y=rowSums(dataFile2[,input$disease]))) + 
           geom_line() + 
